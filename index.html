@@ -64,7 +64,11 @@ select,input[type=date],input[type=number],input[type=text]{font-size:16px;paddi
 .hl li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line)}
 .hl li:last-child{border-bottom:none}
 .hl .no{font-weight:800;color:var(--sub);width:30px}
-.hl .ds{font-size:11px;color:var(--sub);width:40px}
+.hl .dh{list-style:none;display:block;background:#1F3A5F;color:#fff;font-weight:800;font-size:15px;padding:6px 10px;border-radius:8px;margin:10px 0 2px;border:none}
+.hl .dh:first-child{margin-top:0}
+.hl .dh small{font-weight:600;font-size:12px;opacity:.8;margin-left:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.chip .rk1{font-size:11px;color:var(--sub);margin-right:3px;font-weight:800}
 .hl .ps{flex:1;display:flex;gap:4px;flex-wrap:wrap}
 .chip{font-size:13px;border-radius:7px;padding:2px 6px;font-weight:700}
 .chip.H{background:var(--hbg);color:var(--h)}.chip.Z{background:var(--zbg);color:var(--z)}
@@ -104,15 +108,16 @@ nav button .ic{display:block;font-size:22px;margin-bottom:2px}
 nav button.on{color:#1F3A5F}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50;white-space:nowrap}
 .toast.on{opacity:.95}
-.pl{display:grid;grid-template-columns:72px 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
-.pl input{padding:6px 8px}
+.pl{display:grid;grid-template-columns:72px 1fr 44px auto;gap:6px;align-items:center;margin-bottom:6px}
+.pl input{padding:6px 8px;min-width:0;width:100%}
+.pl input[type=color]{width:44px;height:36px;padding:2px;border:1px solid #cfd4dc;border-radius:8px;background:#fff}
 .help{font-size:13px;line-height:1.7;color:#374151}
 .help ol{padding-left:20px;margin:6px 0}
 </style>
 </head>
 <body>
 <header>
-  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.3</span></div>
+  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.4</span></div>
   <button class="gear" onclick="go('set')" aria-label="設定">⚙</button>
 </header>
 <main id="app"></main>
@@ -129,7 +134,10 @@ const KEY='zuyo_masket_v1';
 const SEATT=['H','H','Z','Z'];
 const SEATLBL=['葉山','葉山','逗子','逗子'];
 const SEATCODE=['葉1','葉2','逗1','逗2'];
-const COLORS=['#C99700','#E8B923','#1F5FA8','#6FA8DC'];
+const DEFCOL={p1:'#E8590C',p2:'#D6336C',p5:'#2B8A3E',p6:'#7048E8',p3:'#0CA678',p4:'#F783AC',p7:'#5C7CFA',p8:'#15AABF'};
+const SPARE=['#E67700','#AE3EC9','#495057','#94D82D','#C92A2A','#1098AD'];
+function pcol(id){const p=S.players.find(x=>x.id===id);return (p&&p.color)||DEFCOL[id]||'#888'}
+function seatCol(c,i){return c.main[i]?pcol(c.main[i]):'#888'}
 const TEAMNM={H:'葉山',Z:'逗子'};
 
 function defState(){return{v:1,defaultTarget:60,curId:null,seasons:[],players:[
@@ -141,7 +149,7 @@ function defState(){return{v:1,defaultTarget:60,curId:null,seasons:[],players:[
  {id:'p4',name:'美海',team:'H',guest:true},
  {id:'p7',name:'葵子',team:'Z',guest:true},
  {id:'p8',name:'蒼太',team:'Z',guest:true}]}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.seasons)return s}catch(e){}return defState()}
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!(s&&s.players&&s.seasons))s=defState();let k=0;s.players.forEach(p=>{if(!p.color)p.color=DEFCOL[p.id]||SPARE[k++%SPARE.length]});return s}
 let S=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
@@ -196,7 +204,7 @@ function vInput(){
  const c=calc(s);
  h+=`<div class="card"><h2>第${s.no}期 <span class="muted">終了点 ${s.target}点 ／ ${s.hanchans.length}半荘</span></h2><div class="sb">`;
  for(let i=0;i<4;i++){const w=Math.max(0,Math.min(100,c.tot[i]/s.target*100));
-  h+=`<div class="sbr"><div class="tag ${SEATT[i]}">${SEATLBL[i]}</div><div class="bar"><i style="width:${w}%;background:${COLORS[i]}"></i><span>${esc(seatName(s,c,i))}</span></div><b>${c.tot[i]}</b></div>`}
+  h+=`<div class="sbr"><div class="tag ${SEATT[i]}">${SEATLBL[i]}</div><div class="bar"><i style="width:${w}%;background:${seatCol(c,i)}"></i><span>${esc(seatName(s,c,i))}</span></div><b>${c.tot[i]}</b></div>`}
  const ld=c.team==='H'?'H':c.team==='Z'?'Z':'';
  h+=`</div><div class="teamline"><div><div class="muted">葉山組</div><div class="t H">${c.H}${ld==='H'?'<span class="lead" style="background:var(--hbg)">リード</span>':''}</div></div><div class="muted">vs</div><div><div class="muted">逗子組</div><div class="t Z">${c.Z}${ld==='Z'?'<span class="lead" style="background:var(--zbg)">リード</span>':''}</div></div></div></div>`;
  if(c.finished)h+=vEnd(s,c);
@@ -244,10 +252,15 @@ function editH(id){const s=cur();const x=s.hanchans.find(h=>h.id===id);F={edit:i
 function delH(){if(!confirm('この半荘を削除しますか？'))return;const s=cur();s.hanchans=s.hanchans.filter(h=>h.id!==F.edit);const c=calc(s);if(!c.finished)s.status='open';if(s.order&&!finalOrder(s,c)){s.order=null;s.dice=false}save();F=null;render();toast('削除しました')}
 function vList(s){
  if(!s.hanchans.length)return'';
- let h=`<div class="card"><h2>このシーズンの記録 <span class="muted">タップで修正</span></h2><ul class="hl">`;
+ const WD='日月火水木金土';
+ let h=`<div class="card"><h2>このシーズンの記録 <span class="muted">タップで修正</span></h2><ul class="hl">`;let last=null;
  s.hanchans.map((x,k)=>[x,k]).reverse().forEach(([x,k])=>{
-  h+=`<li class="${F&&F.edit===x.id?'ed':''}" onclick="editH('${x.id}')"><span class="no">${k+1}</span><span class="ds">${fmtDs(x.date)}</span><span class="ps">`;
-  for(let i=0;i<4;i++){const p=P(x.seats[i]);h+=`<span class="chip ${SEATT[i]}">${esc(p.name)} ${sgn(pts(x,i))}${x.yaki[i]?'<small>焼</small>':''}${x.dobon[i]?'<small>ド</small>':''}</span>`}
+  const d=x.date||'';
+  if(d!==last){last=d;const n=s.hanchans.filter(y=>(y.date||'')===d).length;let lb='日付なし';
+   if(d){const dt=new Date(d+'T00:00:00');lb=fmtD(d)+'（'+WD[dt.getDay()]+'）'}
+   h+=`<li class="dh">📅 ${lb}<small>${n}半荘</small></li>`}
+  h+=`<li class="${F&&F.edit===x.id?'ed':''}" onclick="editH('${x.id}')"><span class="no">${k+1}</span><span class="ps">`;
+  [0,1,2,3].sort((a,b)=>x.rank[a]-x.rank[b]).forEach(i=>{const p=P(x.seats[i]);h+=`<span class="chip ${SEATT[i]}"><span class="rk1">${x.rank[i]}</span><i class="dot" style="background:${pcol(p.id)}"></i>${esc(p.name)} ${sgn(pts(x,i))}${x.yaki[i]?'<small>焼</small>':''}${x.dobon[i]?'<small>ド</small>':''}</span>`});
   h+=`</span></li>`});
  return h+`</ul></div>`;
 }
@@ -331,8 +344,8 @@ function chart(s,c){
  let g='';
  [0,Math.round(s.target/2),s.target].forEach(v=>{g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v===s.target?'#c62828':'#e5e7eb'}" stroke-dasharray="${v===s.target?'5 4':''}"/><text x="${pl-4}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${v===s.target?'#c62828':'#6b7280'}">${v}</text>`});
  const step=Math.max(1,Math.ceil(n/8));for(let k=0;k<=n;k+=step)g+=`<text x="${x(k)}" y="${Hh-6}" font-size="10" text-anchor="middle" fill="#6b7280">${k}</text>`;
- for(let i=0;i<4;i++){g+=`<polyline fill="none" stroke="${COLORS[i]}" stroke-width="2.5" stroke-linejoin="round" points="${c.cum.map((v,k)=>x(k)+','+y(v[i])).join(' ')}"/>`}
- return`<svg viewBox="0 0 ${W} ${Hh}" width="100%">${g}</svg><div class="legend">${[0,1,2,3].map(i=>`<span><i style="background:${COLORS[i]}"></i>${esc(seatName(s,c,i))}（${c.tot[i]}）</span>`).join('')}</div><p class="muted" style="margin:4px 0 0">横軸：半荘数　赤破線：終了点</p>`;
+ for(let i=0;i<4;i++){g+=`<polyline fill="none" stroke="${seatCol(c,i)}" stroke-width="2.5" stroke-linejoin="round" points="${c.cum.map((v,k)=>x(k)+','+y(v[i])).join(' ')}"/>`}
+ return`<svg viewBox="0 0 ${W} ${Hh}" width="100%">${g}</svg><div class="legend">${[0,1,2,3].map(i=>`<span><i style="background:${seatCol(c,i)}"></i>${esc(seatName(s,c,i))}（${c.tot[i]}）</span>`).join('')}</div><p class="muted" style="margin:4px 0 0">横軸：半荘数　赤破線：終了点</p>`;
 }
 
 /* ===== 設定 ===== */
@@ -344,9 +357,9 @@ function vSet(){
  if(s)h+=`<button class="btn red" style="margin-top:8px" onclick="delSeason()">第${s.no}期を削除</button>`;
  h+=`</div><div class="card"><h2>👥 選手名簿</h2>`;
  ['H','Z'].forEach(t=>{h+=`<p style="margin:6px 0;font-weight:800" class="n${t}">${TEAMNM[t]}組</p>`;
-  S.players.filter(p=>p.team===t).sort((a,b)=>a.guest-b.guest).forEach(p=>{h+=`<div class="pl"><span class="tag ${t}">${p.guest?'ゲスト':'レギュラー'}</span><input type="text" value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)"><button class="btn sub sm" onclick="delPlayer('${p.id}')">✕</button></div>`});
+  S.players.filter(p=>p.team===t).sort((a,b)=>a.guest-b.guest).forEach(p=>{h+=`<div class="pl"><span class="tag ${t}">${p.guest?'ゲスト':'レギュラー'}</span><input type="text" value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)"><input type="color" value="${pcol(p.id)}" onchange="P('${p.id}').color=this.value;save();toast('色を変更しました')"><button class="btn sub sm" onclick="delPlayer('${p.id}')">✕</button></div>`});
   h+=`<button class="btn sub sm" onclick="addGuest('${t}')">＋ ${TEAMNM[t]}組にゲスト追加</button>`});
- h+=`</div>
+ h+=`<p class="muted">右の色の四角をタップすると、個人の色（グラフ・バー・記録の●）を変更できます。チームの色（葉山＝金、逗子＝青）は変わりません。</p></div>
  <div class="card"><h2>💾 データ（Excel）</h2><p class="muted">データはこのiPhoneの中だけに保存されます。機種変更や万一に備えて、ときどき書き出してください。</p>
  <button class="btn" onclick="exportCSV()">Excel用ファイル（CSV）を書き出す</button>
  <button class="btn sub" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Excel用ファイル（CSV）を読み込む</button>
@@ -361,7 +374,7 @@ function addPast(){const no=parseInt(prompt('過去シーズンの番号（第�
  const tg=parseInt(prompt('当時の終了点',60));if(!tg)return;const s={id:uid(),no,target:tg,status:'open',hanchans:[],order:null,dice:false,past:true};
  S.seasons.push(s);S.curId=s.id;save();F=null;go('in');toast('第'+no+'期（過去）を入力できます')}
 function delSeason(){const s=cur();if(!confirm(`第${s.no}期（${s.hanchans.length}半荘）を削除します。元に戻せません。`))return;S.seasons=S.seasons.filter(x=>x.id!==s.id);S.curId=null;save();F=null;render();toast('削除しました')}
-function addGuest(t){const n=(prompt('ゲストの名前')||'').trim();if(!n)return;S.players.push({id:uid(),name:n,team:t,guest:true});save();render()}
+function addGuest(t){const n=(prompt('ゲストの名前')||'').trim();if(!n)return;S.players.push({id:uid(),name:n,team:t,guest:true,color:SPARE[S.players.length%SPARE.length]});save();render()}
 function delPlayer(id){if(S.seasons.some(s=>s.hanchans.some(h=>h.seats.includes(id)))){alert('記録がある選手は削除できません（名前の変更はできます）。');return}if(!confirm(P(id).name+'を削除しますか？'))return;S.players=S.players.filter(p=>p.id!==id);save();render()}
 function resetAll(){if(!confirm('すべての記録と設定を消去します。先に書き出しをおすすめします。消去しますか？'))return;if(!confirm('本当に消去しますか？'))return;S=defState();save();F=null;render();toast('消去しました')}
 
@@ -381,7 +394,7 @@ function importCSV(text){
  const rows=text.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(/[,\t]/).map(x=>x.trim().replace(/^"|"$/g,'')));
  const hd=rows.shift();if(!hd||hd[0]!=='期')throw new Error('1行目が「期」で始まる見出しになっていません。');
  const by={},err=[],added=[];
- const find=(nm,t)=>{let p=S.players.find(p=>p.name===nm)||S.players.find(p=>p.name[0]===nm&&nm.length===1);if(!p){p={id:uid(),name:nm,team:t,guest:true};S.players.push(p);added.push(nm)}return p.id};
+ const find=(nm,t)=>{let p=S.players.find(p=>p.name===nm)||S.players.find(p=>p.name[0]===nm&&nm.length===1);if(!p){p={id:uid(),name:nm,team:t,guest:true,color:SPARE[S.players.length%SPARE.length]};S.players.push(p);added.push(nm)}return p.id};
  rows.forEach((r,ln)=>{const no=parseInt(r[0]);if(!no)return;
   const seats=[],rank=[],yaki=[],dobon=[];let bad=false;
   for(let i=0;i<4;i++){const b=4+i*4;if(!r[b]){bad=true;break}seats.push(find(r[b],SEATT[i]));rank.push(parseInt(r[b+1]));yaki.push(r[b+2]==='1'||r[b+2]==='○');dobon.push(r[b+3]==='1'||r[b+3]==='○')}
