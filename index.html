@@ -78,6 +78,13 @@ select,input[type=date],input[type=number],input[type=text]{font-size:16px;paddi
 .chip small{color:var(--red);font-weight:700}
 .hl li.ed{background:#fff8e1}
 .end{border:2px solid #1F3A5F}
+.end .ask{background:#1F3A5F;color:#fff;border-radius:10px;padding:10px 12px;margin:-2px 0 10px;font-weight:700;line-height:1.5}
+.end .ask small{display:block;font-weight:500;opacity:.85;font-size:12px}
+.rk .tie{font-size:11px;color:#b26a00;background:#fff3d6;border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:700}
+.step{font-size:12px;font-weight:800;color:#1F3A5F;margin:12px 0 4px}
+.ext{background:#f5f6f9;border-radius:10px;padding:10px;margin-top:10px}
+.ext .row input{max-width:100px;text-align:center;font-weight:800}
+.btn:disabled{opacity:.4}
 .rk{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .rk .n{font-weight:900;font-size:18px;text-align:center}
 .rk.r1 .n{color:#d4a017}
@@ -120,7 +127,7 @@ nav button.on{color:#1F3A5F}
 </head>
 <body>
 <header>
-  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.6</span></div>
+  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.7</span></div>
   <button class="gear" onclick="go('set')" aria-label="設定">⚙</button>
 </header>
 <main id="app"></main>
@@ -269,25 +276,39 @@ function vList(s){
  return h+`</ul></div>`;
 }
 function vEnd(s,c){
- const o=finalOrder(s,c);
- let h=`<div class="card end"><h2>🏁 第${s.no}期 終了</h2>`;
+ const o=finalOrder(s,c),done=s.status==='done',mx=Math.max(...c.tot);
+ const row=(i,label,tie)=>`<div class="rk ${label==='1位'?'r1':''}"><span class="n">${label}</span><span><span class="tag ${SEATT[i]}" style="padding:2px 6px;margin-right:6px">${SEATLBL[i]}</span><b style="color:${seatCol(c,i)}">${esc(seatName(s,c,i))}</b>${tie?'<span class="tie">同点</span>':''}</span><b>${c.tot[i]}点</b></div>`;
+ let h=`<div class="card end">`;
+ if(done)h+=`<h2>🏁 第${s.no}期 終了（確定済み）</h2>`;
+ else h+=`<div class="ask">🏁 終了点（${s.target}点）に到達しました。第${s.no}期を終了しますか？<small>順位と点数を確認し、「終了して確定」か「終了点を上げて続ける」を選んでください。</small></div>`;
  if(c.after>0)h+=`<p class="msg">※終了点に達した後に${c.after}半荘が記録されています。確認してください。</p>`;
- if(!o){
-  const g=tieGroups(c.tot).filter(x=>x.length>1);
-  h+=`<p style="margin:0 0 4px;font-weight:700">同点があります。さいころで順位を決めてください。</p>`;
-  g.forEach(gr=>{const key=gr.join('');const pk=tiePick[key]||[];
-   h+=`<div class="dice">🎲 <b>${c.tot[gr[0]]}点で同点</b>：勝った順にタップ<div class="bs">${gr.map(i=>{const n=pk.indexOf(i);return`<button class="${n>=0?'pk':''}" onclick="pickTie('${key}',${i})">${n>=0?(n+1)+'. ':''}${esc(seatName(s,c,i))}</button>`}).join('')}</div></div>`});
-  h+=`<button class="btn sub sm" onclick="tiePick={};render()">選び直す</button>`;
- }else{
-  o.forEach((i,k)=>{h+=`<div class="rk r${k+1}"><span class="n">${k+1}位</span><span><span class="tag ${SEATT[i]}" style="padding:2px 6px;margin-right:6px">${SEATLBL[i]}</span><b>${esc(seatName(s,c,i))}</b></span><b>${c.tot[i]}点</b></div>`});
-  if(s.dice)h+=`<p class="muted">🎲 同点はさいころで決定 <a href="#" onclick="undoDice('${s.id}');return false">やり直す</a></p>`;
- }
+ if(!done)h+=`<div class="step">① 順位と点数</div>`;
+ if(o){o.forEach((i,k)=>{h+=row(i,(k+1)+'位',false)});
+  if(s.dice)h+=`<p class="muted">🎲 同点はさいころで決定 <a href="#" onclick="undoDice('${s.id}');return false">やり直す</a></p>`}
+ else{let r=1;tieGroups(c.tot).forEach(g=>{g.forEach(i=>{h+=row(i,r+'位',g.length>1)});r+=g.length});
+  h+=`<div class="step">② 同点の順位をさいころで決める</div>`;
+  tieGroups(c.tot).filter(x=>x.length>1).forEach(gr=>{const key=gr.join('');const pk=tiePick[key]||[];
+   h+=`<div class="dice">🎲 <b>${c.tot[gr[0]]}点で同点</b>：さいころで勝った順にタップ<div class="bs">${gr.map(i=>{const n=pk.indexOf(i);return`<button class="${n>=0?'pk':''}" onclick="pickTie('${key}',${i})">${n>=0?(n+1)+'. ':''}${esc(seatName(s,c,i))}</button>`}).join('')}</div></div>`});
+  h+=`<button class="btn sub sm" onclick="tiePick={};render()">選び直す</button>`}
  h+=`<div class="res">${c.team==='D'?'葉山 '+c.H+' − '+c.Z+' 逗子　引き分け':`<span class="n${c.team}">${TEAMNM[c.team]}組の勝利！</span><br><span class="muted">葉山 ${c.H} − ${c.Z} 逗子</span>`}</div>`;
- if(s.status!=='done')h+=o?`<button class="btn" onclick="confirmSeason()">第${s.no}期の結果を確定</button>`:'';
- else{h+=`<p class="muted" style="text-align:center">✅ 確定済み</p>`;
-  if(!S.seasons.some(x=>x.status==='open'&&!x.past))h+=`<button class="btn" onclick="startSeason()">第${Math.max(...S.seasons.map(x=>x.no))+1}期を開始</button>`}
+ if(!done){
+  h+=`<button class="btn" ${o?'':'disabled'} onclick="confirmSeason()">第${s.no}期を終了して確定</button>`;
+  if(!o)h+=`<p class="muted" style="text-align:center;margin:4px 0 0">同点の順位を決めると確定できます</p>`;
+  h+=`<div class="ext"><b>終了点を上げて続ける</b><p class="muted" style="margin:4px 0 8px">現在の最高点は${mx}点です。これより大きい点数にすると、このシーズンを続けられます。</p><div class="row"><span>新しい終了点</span><input type="number" inputmode="numeric" id="newTg" value="${Math.max(s.target+10,mx+1)}"><span>点</span></div><button class="btn sub" style="margin-top:8px" onclick="raiseTarget()">終了点を変更して続ける</button></div>`;
+ }else{
+  if(!S.seasons.some(x=>x.status==='open'&&!x.past))h+=`<button class="btn" onclick="startSeason()">第${Math.max(...S.seasons.map(x=>x.no))+1}期を開始</button>`;
+  h+=`<p class="muted" style="text-align:center;margin:8px 0 0"><a href="#" onclick="reopenSeason();return false">確定を取り消す</a></p>`;
+ }
  return h+`</div>`;
 }
+function raiseTarget(){const s=cur(),c=calc(s),mx=Math.max(...c.tot);const v=parseInt(document.getElementById('newTg').value);
+ if(!v||v<=mx){alert(`現在の最高点（${mx}点）より大きい点数にしてください。`);return}
+ if(!confirm(`第${s.no}期の終了点を${s.target}点から${v}点に変更して、続けますか？`))return;
+ s.target=v;s.order=null;s.dice=false;s.status='open';tiePick={};save();F=null;render();window.scrollTo({top:0,behavior:'smooth'});toast(`終了点を${v}点に変更しました`)}
+function reopenSeason(){const s=cur();if(!confirm(`第${s.no}期の確定を取り消して、確認画面に戻しますか？`))return;
+ if(S.seasons.some(x=>x.status==='open'&&!x.past&&x.id!==s.id&&x.hanchans.length)){alert('次のシーズンに記録があるため取り消せません。');return}
+ S.seasons=S.seasons.filter(x=>!(x.status==='open'&&!x.past&&x.id!==s.id&&!x.hanchans.length));
+ s.status='open';save();render();toast('確定を取り消しました')}
 function pickTie(key,i){const s=cur(),c=calc(s);const a=tiePick[key]||(tiePick[key]=[]);if(!a.includes(i))a.push(i);
  const g=tieGroups(c.tot);
  if(g.every(x=>x.length===1||(tiePick[x.join('')]||[]).length===x.length)){s.order=g.flatMap(x=>x.length===1?x:tiePick[x.join('')]);s.dice=true;tiePick={};save()}
