@@ -41,10 +41,12 @@ select,input[type=date],input[type=number],input[type=text]{font-size:16px;paddi
 .tag{font-size:12px;font-weight:700;border-radius:8px;padding:4px 0;text-align:center}
 .tag.H{background:var(--hbg);color:var(--h)}.tag.Z{background:var(--zbg);color:var(--z)}
 .bar{height:22px;background:#eef0f4;border-radius:11px;overflow:hidden;position:relative}
-.bar i{display:block;height:100%;border-radius:11px}
-.bar span{position:absolute;left:10px;top:2px;font-size:13px;font-weight:700}
+.bar i{display:block;height:100%;border-radius:11px;min-width:72px}
+.bar span{position:absolute;left:10px;top:2px;font-size:13px;font-weight:700;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.35)}
 .sbr b{font-size:20px;text-align:right}
-.teamline{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;text-align:center}
+.teamline{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;text-align:center}
+.teamline .bxH,.teamline .bxZ{border-radius:12px;padding:6px 0}
+.teamline .bxH{background:var(--hbg)}.teamline .bxZ{background:var(--zbg)}
 .teamline .t{font-weight:800;font-size:22px}
 .teamline .H{color:var(--h)}.teamline .Z{color:var(--z)}
 .lead{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px}
@@ -118,7 +120,7 @@ nav button.on{color:#1F3A5F}
 </head>
 <body>
 <header>
-  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.5</span></div>
+  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.6</span></div>
   <button class="gear" onclick="go('set')" aria-label="設定">⚙</button>
 </header>
 <main id="app"></main>
@@ -208,7 +210,7 @@ function vInput(){
  for(let i=0;i<4;i++){const w=Math.max(0,Math.min(100,c.tot[i]/s.target*100));
   h+=`<div class="sbr"><div class="tag ${SEATT[i]}">${SEATLBL[i]}</div><div class="bar"><i style="width:${w}%;background:${seatCol(c,i)}"></i><span>${esc(seatName(s,c,i))}</span></div><b>${c.tot[i]}</b></div>`}
  const ld=c.team==='H'?'H':c.team==='Z'?'Z':'';
- h+=`</div><div class="teamline"><div><div class="muted">葉山組</div><div class="t H">${c.H}${ld==='H'?'<span class="lead" style="background:var(--hbg)">リード</span>':''}</div></div><div class="muted">vs</div><div><div class="muted">逗子組</div><div class="t Z">${c.Z}${ld==='Z'?'<span class="lead" style="background:var(--zbg)">リード</span>':''}</div></div></div></div>`;
+ h+=`</div><div class="teamline"><div class="bxH"><div class="muted">葉山組</div><div class="t H">${c.H}${ld==='H'?'<span class="lead" style="background:#fff">リード</span>':''}</div></div><div class="muted">vs</div><div class="bxZ"><div class="muted">逗子組</div><div class="t Z">${c.Z}${ld==='Z'?'<span class="lead" style="background:#fff">リード</span>':''}</div></div></div></div>`;
  if(c.finished)h+=vEnd(s,c);
  if(!c.finished||F.edit)h+=vForm(s);
  h+=vList(s);
@@ -262,7 +264,7 @@ function vList(s){
    if(d){const dt=new Date(d+'T00:00:00');lb=fmtD(d)+'（'+WD[dt.getDay()]+'）'}
    h+=`<li class="dh">📅 ${lb}<small>${n}半荘</small></li>`}
   h+=`<li class="${F&&F.edit===x.id?'ed':''}" onclick="editH('${x.id}')"><span class="no">${k+1}</span><span class="ps">`;
-  [0,1,2,3].sort((a,b)=>x.rank[a]-x.rank[b]).forEach(i=>{const p=P(x.seats[i]);h+=`<span class="chip pc ${SEATT[i]}" style="border-color:${pcol(p.id)}"><span class="rk1">${x.rank[i]}</span><i class="dot" style="background:${TEAMCOL[SEATT[i]]}"></i>${esc(p.name)} ${sgn(pts(x,i))}${x.yaki[i]?'<small>焼</small>':''}${x.dobon[i]?'<small>ド</small>':''}</span>`});
+  [0,1,2,3].sort((a,b)=>x.rank[a]-x.rank[b]).forEach(i=>{const p=P(x.seats[i]);h+=`<span class="chip pc ${SEATT[i]}" style="border-color:${pcol(p.id)}"><span class="rk1">${x.rank[i]}</span><i class="dot" style="background:${TEAMCOL[SEATT[i]]}"></i><span style="color:${pcol(p.id)}">${esc(p.name)}</span> ${sgn(pts(x,i))}${x.yaki[i]?'<small>焼</small>':''}${x.dobon[i]?'<small>ド</small>':''}</span>`});
   h+=`</span></li>`});
  return h+`</ul></div>`;
 }
@@ -359,9 +361,9 @@ function vSet(){
  if(s)h+=`<button class="btn red" style="margin-top:8px" onclick="delSeason()">第${s.no}期を削除</button>`;
  h+=`</div><div class="card"><h2>👥 選手名簿</h2>`;
  ['H','Z'].forEach(t=>{h+=`<p style="margin:6px 0;font-weight:800" class="n${t}">${TEAMNM[t]}組</p>`;
-  S.players.filter(p=>p.team===t).sort((a,b)=>a.guest-b.guest).forEach(p=>{h+=`<div class="pl"><span class="tag ${t}">${p.guest?'ゲスト':'レギュラー'}</span><input type="text" value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)"><input type="color" value="${pcol(p.id)}" onchange="P('${p.id}').color=this.value;save();toast('色を変更しました')"><button class="btn sub sm" onclick="delPlayer('${p.id}')">✕</button></div>`});
+  S.players.filter(p=>p.team===t).sort((a,b)=>a.guest-b.guest).forEach(p=>{h+=`<div class="pl"><span class="tag ${t}">${p.guest?'ゲスト':'レギュラー'}</span><input type="text" value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)"><input type="color" value="${pcol(p.id)}" onchange="P('${p.id}').color=this.value;save();render();toast('色を変更しました')"><button class="btn sub sm" onclick="delPlayer('${p.id}')">✕</button></div>`});
   h+=`<button class="btn sub sm" onclick="addGuest('${t}')">＋ ${TEAMNM[t]}組にゲスト追加</button>`});
- h+=`<p class="muted">右の色の四角をタップすると、個人の色（バー・グラフ・個人成績の名前・記録の枠）を変更できます。チームの色（葉山＝金、逗子＝青）は変わりません。</p></div>
+ h+=`<p class="muted">右の色の四角をタップすると、個人の色（バー・グラフ・個人成績の名前・記録の名前と枠）を変更できます。チームの色（葉山＝金、逗子＝青）は変わりません。</p></div>
  <div class="card"><h2>💾 データ（Excel）</h2><p class="muted">データはこのiPhoneの中だけに保存されます。機種変更や万一に備えて、ときどき書き出してください。</p>
  <button class="btn" onclick="exportCSV()">Excel用ファイル（CSV）を書き出す</button>
  <button class="btn sub" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Excel用ファイル（CSV）を読み込む</button>
