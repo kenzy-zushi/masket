@@ -69,6 +69,7 @@ select,input[type=date],input[type=number],input[type=text]{font-size:16px;paddi
 .hl .dh small{font-weight:600;font-size:12px;opacity:.8;margin-left:6px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
 .chip .rk1{font-size:11px;color:var(--sub);margin-right:3px;font-weight:800}
+.chip.pc{border:2px solid;padding:1px 6px}
 .hl .ps{flex:1;display:flex;gap:4px;flex-wrap:wrap}
 .chip{font-size:13px;border-radius:7px;padding:2px 6px;font-weight:700}
 .chip.H{background:var(--hbg);color:var(--h)}.chip.Z{background:var(--zbg);color:var(--z)}
@@ -97,7 +98,7 @@ table.st th{font-size:11px;color:var(--sub);font-weight:700;background:#fafbfc}
 table.st td:first-child,table.st th:first-child{position:sticky;left:0;background:#fff;text-align:left;font-weight:800;z-index:1}
 table.st th:first-child{background:#fafbfc}
 table.st tr.g td{color:#8b93a1;font-style:italic}
-table.st tr.g td:first-child{color:#8b93a1}
+table.st tr.g td:first-child{opacity:.75}
 table.st tr.sep td{background:#f6f7f9;color:var(--sub);font-size:11px;text-align:left;font-style:normal;position:static}
 .nH{color:var(--h)}.nZ{color:var(--z)}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-top:6px}
@@ -117,7 +118,7 @@ nav button.on{color:#1F3A5F}
 </head>
 <body>
 <header>
-  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.4</span></div>
+  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.5</span></div>
   <button class="gear" onclick="go('set')" aria-label="設定">⚙</button>
 </header>
 <main id="app"></main>
@@ -136,6 +137,7 @@ const SEATLBL=['葉山','葉山','逗子','逗子'];
 const SEATCODE=['葉1','葉2','逗1','逗2'];
 const DEFCOL={p1:'#E8590C',p2:'#D6336C',p5:'#2B8A3E',p6:'#7048E8',p3:'#0CA678',p4:'#F783AC',p7:'#5C7CFA',p8:'#15AABF'};
 const SPARE=['#E67700','#AE3EC9','#495057','#94D82D','#C92A2A','#1098AD'];
+const TEAMCOL={H:'#B8860B',Z:'#1F5FA8'};
 function pcol(id){const p=S.players.find(x=>x.id===id);return (p&&p.color)||DEFCOL[id]||'#888'}
 function seatCol(c,i){return c.main[i]?pcol(c.main[i]):'#888'}
 const TEAMNM={H:'葉山',Z:'逗子'};
@@ -254,13 +256,13 @@ function vList(s){
  if(!s.hanchans.length)return'';
  const WD='日月火水木金土';
  let h=`<div class="card"><h2>このシーズンの記録 <span class="muted">タップで修正</span></h2><ul class="hl">`;let last=null;
- s.hanchans.map((x,k)=>[x,k]).reverse().forEach(([x,k])=>{
+ s.hanchans.forEach((x,k)=>{
   const d=x.date||'';
   if(d!==last){last=d;const n=s.hanchans.filter(y=>(y.date||'')===d).length;let lb='日付なし';
    if(d){const dt=new Date(d+'T00:00:00');lb=fmtD(d)+'（'+WD[dt.getDay()]+'）'}
    h+=`<li class="dh">📅 ${lb}<small>${n}半荘</small></li>`}
   h+=`<li class="${F&&F.edit===x.id?'ed':''}" onclick="editH('${x.id}')"><span class="no">${k+1}</span><span class="ps">`;
-  [0,1,2,3].sort((a,b)=>x.rank[a]-x.rank[b]).forEach(i=>{const p=P(x.seats[i]);h+=`<span class="chip ${SEATT[i]}"><span class="rk1">${x.rank[i]}</span><i class="dot" style="background:${pcol(p.id)}"></i>${esc(p.name)} ${sgn(pts(x,i))}${x.yaki[i]?'<small>焼</small>':''}${x.dobon[i]?'<small>ド</small>':''}</span>`});
+  [0,1,2,3].sort((a,b)=>x.rank[a]-x.rank[b]).forEach(i=>{const p=P(x.seats[i]);h+=`<span class="chip pc ${SEATT[i]}" style="border-color:${pcol(p.id)}"><span class="rk1">${x.rank[i]}</span><i class="dot" style="background:${TEAMCOL[SEATT[i]]}"></i>${esc(p.name)} ${sgn(pts(x,i))}${x.yaki[i]?'<small>焼</small>':''}${x.dobon[i]?'<small>ド</small>':''}</span>`});
   h+=`</span></li>`});
  return h+`</ul></div>`;
 }
@@ -322,10 +324,10 @@ function vStats(){
   else h+=`<p class="muted">${c.finished?'同点の順位が未確定です（入力画面で決めてください）':'進行中'}</p>`;
   h+=`</div><div class="card"><h2>得点の推移</h2>${chart(one,c)}</div>`;
  }
- const row=(p,g)=>{const x=T.ps[p.id];if(!x)return g?'':`<tr><td class="n${p.team}">${esc(p.name)}</td>${'<td>—</td>'.repeat(one?10:12)}</tr>`;
+ const row=(p,g)=>{const x=T.ps[p.id];if(!x)return g?'':`<tr><td style="color:${pcol(p.id)}">${esc(p.name)}</td>${'<td>—</td>'.repeat(one?10:12)}</tr>`;
   const ar=x.n?((x.r[1]+2*x.r[2]+3*x.r[3]+4*x.r[4])/x.n).toFixed(2):'—';
   const sar=x.sn?((x.sr[1]+2*x.sr[2]+3*x.sr[3]+4*x.sr[4])/x.sn).toFixed(2):'—';
-  return`<tr class="${g?'g':''}"><td class="n${p.team}">${esc(p.name)}</td>${one?'':`<td>${x.sr[1]}</td><td>${sar}</td>`}<td>${x.n}</td><td>${x.pt}</td><td>${x.n?(x.pt/x.n).toFixed(2):'—'}</td><td>${x.r[1]}</td><td>${x.r[2]}</td><td>${x.r[3]}</td><td>${x.r[4]}</td><td>${ar}</td><td>${x.y}</td><td>${x.d}</td></tr>`};
+  return`<tr class="${g?'g':''}"><td style="color:${pcol(p.id)}">${esc(p.name)}</td>${one?'':`<td>${x.sr[1]}</td><td>${sar}</td>`}<td>${x.n}</td><td>${x.pt}</td><td>${x.n?(x.pt/x.n).toFixed(2):'—'}</td><td>${x.r[1]}</td><td>${x.r[2]}</td><td>${x.r[3]}</td><td>${x.r[4]}</td><td>${ar}</td><td>${x.y}</td><td>${x.d}</td></tr>`};
  const reg=S.players.filter(p=>!p.guest).sort((a,b)=>a.team.localeCompare(b.team)),gs=S.players.filter(p=>p.guest&&T.ps[p.id]);
  h+=`<div class="card"><h2>個人成績</h2><div class="tw"><table class="st"><tr><th>選手</th>${one?'':'<th>優勝</th><th>期平均順位</th>'}<th>半荘</th><th>獲得点</th><th>平均点</th><th>1位</th><th>2位</th><th>3位</th><th>4位</th><th>平均順位</th><th>焼鳥</th><th>ドボン</th></tr>${reg.map(p=>row(p,false)).join('')}${gs.length?`<tr class="sep"><td colspan="${one?11:13}">ゲスト（代打）</td></tr>`+gs.map(p=>row(p,true)).join(''):''}</table></div>${one?'':'<p class="muted" style="margin:8px 0 0">優勝・期平均順位は、その席で最も多く打った人に付けています。</p>'}</div>`;
  if(!one){
@@ -359,7 +361,7 @@ function vSet(){
  ['H','Z'].forEach(t=>{h+=`<p style="margin:6px 0;font-weight:800" class="n${t}">${TEAMNM[t]}組</p>`;
   S.players.filter(p=>p.team===t).sort((a,b)=>a.guest-b.guest).forEach(p=>{h+=`<div class="pl"><span class="tag ${t}">${p.guest?'ゲスト':'レギュラー'}</span><input type="text" value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)"><input type="color" value="${pcol(p.id)}" onchange="P('${p.id}').color=this.value;save();toast('色を変更しました')"><button class="btn sub sm" onclick="delPlayer('${p.id}')">✕</button></div>`});
   h+=`<button class="btn sub sm" onclick="addGuest('${t}')">＋ ${TEAMNM[t]}組にゲスト追加</button>`});
- h+=`<p class="muted">右の色の四角をタップすると、個人の色（グラフ・バー・記録の●）を変更できます。チームの色（葉山＝金、逗子＝青）は変わりません。</p></div>
+ h+=`<p class="muted">右の色の四角をタップすると、個人の色（バー・グラフ・個人成績の名前・記録の枠）を変更できます。チームの色（葉山＝金、逗子＝青）は変わりません。</p></div>
  <div class="card"><h2>💾 データ（Excel）</h2><p class="muted">データはこのiPhoneの中だけに保存されます。機種変更や万一に備えて、ときどき書き出してください。</p>
  <button class="btn" onclick="exportCSV()">Excel用ファイル（CSV）を書き出す</button>
  <button class="btn sub" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Excel用ファイル（CSV）を読み込む</button>
