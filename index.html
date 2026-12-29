@@ -37,12 +37,12 @@ select,input[type=date],input[type=number],input[type=text]{font-size:16px;paddi
 .sel-season{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .sel-season select{flex:1;font-weight:700}
 .sb{display:grid;gap:8px}
-.sbr{display:grid;grid-template-columns:54px 1fr 44px;align-items:center;gap:8px}
+.sbr{display:grid;grid-template-columns:44px 64px 1fr 40px;align-items:center;gap:8px}
 .tag{font-size:12px;font-weight:700;border-radius:8px;padding:4px 0;text-align:center}
 .tag.H{background:var(--hbg);color:var(--h)}.tag.Z{background:var(--zbg);color:var(--z)}
+.nm{font-size:13px;font-weight:700;color:#fff;border-radius:11px;height:22px;line-height:22px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .bar{height:22px;background:#eef0f4;border-radius:11px;overflow:hidden;position:relative}
-.bar i{display:block;height:100%;border-radius:11px;min-width:72px}
-.bar span{position:absolute;left:10px;top:2px;font-size:13px;font-weight:700;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.35)}
+.bar i{display:block;height:100%;border-radius:11px}
 .sbr b{font-size:20px;text-align:right}
 .teamline{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;text-align:center}
 .teamline .bxH,.teamline .bxZ{border-radius:12px;padding:6px 0}
@@ -127,7 +127,7 @@ nav button.on{color:#1F3A5F}
 </head>
 <body>
 <header>
-  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.7</span></div>
+  <div class="ttl"><span class="zy">逗葉</span><span class="eu">M<i>a</i>SK<i>e</i>T</span><span class="ver">v1.8</span></div>
   <button class="gear" onclick="go('set')" aria-label="設定">⚙</button>
 </header>
 <main id="app"></main>
@@ -137,7 +137,6 @@ nav button.on{color:#1F3A5F}
 </nav>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept=".csv,text/csv" style="display:none" onchange="onFile(this)">
-
 <script>
 'use strict';
 const KEY='zuyo_masket_v1';
@@ -150,7 +149,6 @@ const TEAMCOL={H:'#B8860B',Z:'#1F5FA8'};
 function pcol(id){const p=S.players.find(x=>x.id===id);return (p&&p.color)||DEFCOL[id]||'#888'}
 function seatCol(c,i){return c.main[i]?pcol(c.main[i]):'#888'}
 const TEAMNM={H:'葉山',Z:'逗子'};
-
 function defState(){return{v:1,defaultTarget:60,curId:null,seasons:[],players:[
  {id:'p1',name:'昌秋',team:'H',guest:false},
  {id:'p2',name:'貞子',team:'H',guest:false},
@@ -171,7 +169,6 @@ const fmtD=d=>d?d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1/$2/$3'):'日付なし'
 const fmtDs=d=>d?d.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1/$2'):'—';
 const sgn=n=>n>0?'+'+n:String(n);
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
-
 /* ===== 計算 ===== */
 function pts(h,i){return (4-h.rank[i])-(h.yaki[i]?1:0)-(h.dobon[i]?1:0)}
 const sorted=()=>[...S.seasons].sort((a,b)=>a.no-b.no);
@@ -190,7 +187,6 @@ function finalOrder(s,c){c=c||calc(s);const g=tieGroups(c.tot);
  return null}
 function seatName(s,c,i){const id=c.main[i];return id?P(id).name:SEATLBL[i]}
 function seasonPeriod(s){const ds=s.hanchans.map(h=>h.date).filter(Boolean).sort();return ds.length?fmtD(ds[0])+(ds[0]!==ds[ds.length-1]?' 〜 '+fmtD(ds[ds.length-1]):''):'—'}
-
 /* ===== 画面制御 ===== */
 let VIEW='in',F=null,tiePick={},AG='all';
 function go(v){VIEW=v;render();window.scrollTo(0,0)}
@@ -203,7 +199,6 @@ const cur=()=>seasonById(S.curId);
 function defaultSeats(){const r=t=>S.players.filter(p=>p.team===t&&!p.guest).map(p=>p.id);const h=r('H'),z=r('Z');return[h[0],h[1],z[0],z[1]]}
 function newForm(s){const last=s&&s.hanchans.length?s.hanchans[s.hanchans.length-1]:null;
  return{edit:null,date:(s&&s.past&&last&&last.date)?last.date:today(),seats:last?[...last.seats]:defaultSeats(),rank:[null,null,null,null],yaki:[false,false,false,false],dobon:[false,false,false,false],autoIdx:-1}}
-
 /* ===== 入力画面 ===== */
 function vInput(){
  const ss=sorted();let s=cur();
@@ -214,8 +209,8 @@ function vInput(){
  if(!s){return h+`<div class="card"><h2>はじめましょう</h2><p class="muted">まだシーズンがありません。最初のシーズンを開始してください。過去のシーズンは⚙設定から追加できます。</p><button class="btn" onclick="startSeason()">シーズンを開始</button></div>`}
  const c=calc(s);
  h+=`<div class="card"><h2>第${s.no}期 <span class="muted">終了点 ${s.target}点 ／ ${s.hanchans.length}半荘</span></h2><div class="sb">`;
- for(let i=0;i<4;i++){const w=Math.max(0,Math.min(100,c.tot[i]/s.target*100));
-  h+=`<div class="sbr"><div class="tag ${SEATT[i]}">${SEATLBL[i]}</div><div class="bar"><i style="width:${w}%;background:${seatCol(c,i)}"></i><span>${esc(seatName(s,c,i))}</span></div><b>${c.tot[i]}</b></div>`}
+ for(let i=0;i<4;i++){const w=Math.max(0,Math.min(100,c.tot[i]/s.target*100));const col=seatCol(c,i);
+  h+=`<div class="sbr"><div class="tag ${SEATT[i]}">${SEATLBL[i]}</div><div class="nm" style="background:${col}">${esc(seatName(s,c,i))}</div><div class="bar"><i style="width:${w}%;background:${col}"></i></div><b>${c.tot[i]}</b></div>`}
  const ld=c.team==='H'?'H':c.team==='Z'?'Z':'';
  h+=`</div><div class="teamline"><div class="bxH"><div class="muted">葉山組</div><div class="t H">${c.H}${ld==='H'?'<span class="lead" style="background:#fff">リード</span>':''}</div></div><div class="muted">vs</div><div class="bxZ"><div class="muted">逗子組</div><div class="t Z">${c.Z}${ld==='Z'?'<span class="lead" style="background:#fff">リード</span>':''}</div></div></div></div>`;
  if(c.finished)h+=vEnd(s,c);
@@ -322,7 +317,6 @@ function startSeason(){
  const tg=parseInt(prompt('終了点',S.defaultTarget));if(!tg)return;
  const s={id:uid(),no,target:tg,status:'open',hanchans:[],order:null,dice:false,past:false};
  S.seasons.push(s);S.curId=s.id;save();F=null;VIEW='in';render();toast(`第${no}期スタート！`)}
-
 /* ===== 集計 ===== */
 function stats(list){
  const ps={};const ini=id=>ps[id]||(ps[id]={n:0,pt:0,r:[0,0,0,0,0],y:0,d:0,sr:[0,0,0,0,0],sn:0});
@@ -372,7 +366,6 @@ function chart(s,c){
  for(let i=0;i<4;i++){g+=`<polyline fill="none" stroke="${seatCol(c,i)}" stroke-width="2.5" stroke-linejoin="round" points="${c.cum.map((v,k)=>x(k)+','+y(v[i])).join(' ')}"/>`}
  return`<svg viewBox="0 0 ${W} ${Hh}" width="100%">${g}</svg><div class="legend">${[0,1,2,3].map(i=>`<span><i style="background:${seatCol(c,i)}"></i>${esc(seatName(s,c,i))}（${c.tot[i]}）</span>`).join('')}</div><p class="muted" style="margin:4px 0 0">横軸：半荘数　赤破線：終了点</p>`;
 }
-
 /* ===== 設定 ===== */
 function vSet(){
  const s=cur();
@@ -402,7 +395,6 @@ function delSeason(){const s=cur();if(!confirm(`第${s.no}期（${s.hanchans.len
 function addGuest(t){const n=(prompt('ゲストの名前')||'').trim();if(!n)return;S.players.push({id:uid(),name:n,team:t,guest:true,color:SPARE[S.players.length%SPARE.length]});save();render()}
 function delPlayer(id){if(S.seasons.some(s=>s.hanchans.some(h=>h.seats.includes(id)))){alert('記録がある選手は削除できません（名前の変更はできます）。');return}if(!confirm(P(id).name+'を削除しますか？'))return;S.players=S.players.filter(p=>p.id!==id);save();render()}
 function resetAll(){if(!confirm('すべての記録と設定を消去します。先に書き出しをおすすめします。消去しますか？'))return;if(!confirm('本当に消去しますか？'))return;S=defState();save();F=null;render();toast('消去しました')}
-
 /* ===== CSV 入出力 ===== */
 const HDR=['期','終了点','日付','半荘','葉山1','順位','焼鳥','ドボン','葉山2','順位','焼鳥','ドボン','逗子1','順位','焼鳥','ドボン','逗子2','順位','焼鳥','ドボン','同点決着'];
 function dl(name,text){const b=new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -437,7 +429,6 @@ function importCSV(text){
   s.status=c.finished&&finalOrder(s,c)?'done':'open'});
  save();F=null;render();toast('読み込みました');
 }
-
 /* ===== アイコン ===== */
 (function(){try{const cv=document.createElement('canvas');cv.width=cv.height=180;const x=cv.getContext('2d');
  x.fillStyle='#1F3A5F';x.fillRect(0,0,180,180);
@@ -449,7 +440,6 @@ function importCSV(text){
  const fnt=it=>(it?'italic ':'')+'40px '+F;let w=0;parts.forEach(([t,it])=>{x.font=fnt(it);w+=x.measureText(t).width});
  let px=90-w/2;x.textAlign='left';parts.forEach(([t,it])=>{x.font=fnt(it);x.fillText(t,px,122);px+=x.measureText(t).width});
  const u=cv.toDataURL('image/png');document.getElementById('touchIcon').href=u;document.getElementById('favIcon').href=u}catch(e){}})();
-
 render();
 </script>
 </body>
